@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+competitionmonitor/build/
+competitionmonitor/*.spec
+!competitionmonitor/dist/
+!competitionmonitor/dist/competitionmonitor.exe
+competitionmonitor/dist/history.json

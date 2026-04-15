@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+httpx
+python-multipart
+beautifulsoup4
+pydantic
+pydantic-settings
+python-dotenv
+Pillow
+selenium

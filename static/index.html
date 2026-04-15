@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мониторинг конкурентов</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #131d31;
+      --line: #253451;
+      --text: #e4ecff;
+      --muted: #9ab0d3;
+      --accent: #4f8cff;
+      --ok: #1ac784;
+      --danger: #ff5f77;
+    }
+    body {
+      margin: 0;
+      font-family: Segoe UI, Arial, sans-serif;
+      background: linear-gradient(180deg, #0a101c 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    h1 { margin-top: 0; }
+    textarea, input[type="url"], input[type="file"] {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0f1a2d;
+      color: var(--text);
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #374b73; }
+    .buttons { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    pre {
+      white-space: pre-wrap;
+      background: #0d1729;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      overflow: auto;
+    }
+    .muted { color: var(--muted); }
+    .status-ok { color: var(--ok); }
+    .status-err { color: var(--danger); }
+    @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>MVP: Мониторинг конкурентов</h1>
+      <p class="muted">Текст, изображения, парсинг URL и история последних 10 запросов.</p>
+    </div>
+
+    <div class="card">
+      <h3>Анализ текста</h3>
+      <textarea id="textInput" placeholder="Вставьте текст конкурента..."></textarea>
+      <div class="buttons">
+        <button onclick="analyzeText()">Проанализировать текст</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Анализ изображения</h3>
+      <input id="imageInput" type="file" accept="image/*" />
+      <div class="buttons">
+        <button onclick="analyzeImage()">Проанализировать изображение</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Parse Demo (URL)</h3>
+      <input id="urlInput" type="url" placeholder="https://example.com" />
+      <div class="buttons">
+        <button class="secondary" onclick="parseDemo()">Парсить и анализировать</button>
+        <button class="secondary" onclick="loadHistory()">Показать историю</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Результат</h3>
+      <div id="status" class="muted">Ожидание запроса...</div>
+      <pre id="result">{}</pre>
+    </div>
+  </div>
+
+  <script>
+    function setStatus(text, ok = true) {
+      const status = document.getElementById("status");
+      status.textContent = text;
+      status.className = ok ? "status-ok" : "status-err";
+    }
+
+    function showResult(data) {
+      document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function analyzeText() {
+      const text = document.getElementById("textInput").value.trim();
+      if (text.length < 10) return setStatus("Текст должен быть не короче 10 символов", false);
+      setStatus("Отправка запроса...");
+      try {
+        const response = await fetch("/analyze_text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await response.json();
+        showResult(data);
+        setStatus(data.success ? "Текст проанализирован" : (data.error || "Ошибка"), data.success);
+      } catch (e) {
+        setStatus(`Ошибка: ${e.message}`, false);
+      }
+    }
+
+    async function analyzeImage() {
+      const input = document.getElementById("imageInput");
+      if (!input.files.length) return setStatus("Выберите изображение", false);
+      setStatus("Отправка изображения...");
+      try {
+        const form = new FormData();
+        form.append("file", input.files[0]);
+        const response = await fetch("/analyze_image", { method: "POST", body: form });
+        const data = await response.json();
+        showResult(data);
+        setStatus(data.success ? "Изображение проанализировано" : (data.error || "Ошибка"), data.success);
+      } catch (e) {
+        setStatus(`Ошибка: ${e.message}`, false);
+      }
+    }
+
+    async function parseDemo() {
+      const url = document.getElementById("urlInput").value.trim();
+      if (!url) return setStatus("Введите URL", false);
+      setStatus("Парсинг страницы...");
+      try {
+        const response = await fetch("/parse_demo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await response.json();
+        showResult(data);
+        setStatus(data.success ? "URL обработан" : (data.error || "Ошибка"), data.success);
+      } catch (e) {
+        setStatus(`Ошибка: ${e.message}`, false);
+      }
+    }
+
+    async function loadHistory() {
+      setStatus("Загрузка истории...");
+      try {
+        const response = await fetch("/history");
+        const data = await response.json();
+        showResult(data);
+        setStatus(data.success ? "История загружена" : (data.error || "Ошибка"), data.success);
+      } catch (e) {
+        setStatus(`Ошибка: ${e.message}`, false);
+      }
+    }
+  </script>
+</body>
+</html>
